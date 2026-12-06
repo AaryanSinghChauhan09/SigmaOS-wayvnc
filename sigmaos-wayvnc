@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# sigmaos-wayvnc — wayvnc VNC server control for SigmaOS.
+# Start/stop/status the wayvnc(1) Wayland VNC server, show config.
+# Inspired by wayvnc(1), wayvncctl, and GNOME Remote Desktop.
+#
+# Commands:
+#   sigmaos-wayvnc status          Server state + listening sockets
+#   sigmaos-wayvnc start [CFG]     Start wayvnc (optional config path)
+#   sigmaos-wayvnc stop            Stop wayvnc
+#   sigmaos-wayvnc config          Show wayvnc config
+#   sigmaos-wayvnc info            Show connection info (if running)
+#   -h, --help                     Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 wayvnc missing.
+
+set -u
+PROG="sigmaos-wayvnc"
+WAYVNC="${SIGMAOS_WAYVNC:-wayvnc}"
+SYSTEMCTL="${SIGMAOS_SYSTEMCTL:-systemctl}"
+CONF="${SIGMAOS_WAYVNC_CONF:-$HOME/.config/wayvnc/config}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  status          Server state + sockets
+  start [CFG]     Start wayvnc (default config: $CONF)
+  stop            Stop wayvnc
+  config          Show config
+  info            Runtime info
+  -h, --help      Show this help
+EOF
+}
+
+have_wayvnc() {
+    command -v "$WAYVNC" >/dev/null 2>&1 || {
+        echo "$PROG: wayvnc not installed (sudo pacman -S wayvnc)" >&2; return 2; }
+}
+
+is_running() { pgrep -x wayvnc >/dev/null 2>&1; }
+
+cmd_status() {
+    have_wayvnc || return 2
+    if is_running; then
+        echo "wayvnc: running (pid $(pgrep -x wayvnc | head -1))"
+        ss -tlnp 2>/dev/null | grep -i wayvnc || true
+    else
+        echo "wayvnc: not running"
+    fi
+    [[ -f "$CONF" ]] && echo "config: $CONF" || echo "config: (none at $CONF)"
+}
+
+cmd_start() {
+    have_wayvnc || return 2
+    local cfg="${1:-$CONF}"
+    is_running && { echo "already running"; return 0; }
+    local args=()
+    [[ -f "$cfg" ]] && args+=(--config "$cfg")
+    nohup "$WAYVNC" "${args[@]}" >/tmp/wayvnc.log 2>&1 &
+    sleep 1
+    is_running && echo "wayvnc started" || { echo "wayvnc failed — see /tmp/wayvnc.log" >&2; return 1; }
+}
+
+cmd_stop() {
+    is_running || { echo "not running"; return 0; }
+    pkill -x wayvnc && echo "wayvnc stopped"
+}
+
+cmd_config() {
+    have_wayvnc || return 2
+    [[ -f "$CONF" ]] && cat "$CONF" || echo "no config at $CONF"
+}
+
+cmd_info() {
+    is_running || { echo "not running"; return 1; }
+    pgrep -ax wayvnc
+    ss -tln 2>/dev/null | grep -E ':(5900|5901)' || echo "no VNC port listening yet"
+}
+
+case "${1:-status}" in
+    status)  cmd_status ;;
+    start)   shift; cmd_start "$@" ;;
+    stop)    cmd_stop ;;
+    config)  cmd_config ;;
+    info)    cmd_info ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")      cmd_status ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
