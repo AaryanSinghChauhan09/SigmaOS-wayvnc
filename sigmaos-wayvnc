@@ -56,9 +56,10 @@ cmd_start() {
     is_running && { echo "already running"; return 0; }
     local args=()
     [[ -f "$cfg" ]] && args+=(--config "$cfg")
-    nohup "$WAYVNC" "${args[@]}" >/tmp/wayvnc.log 2>&1 &
+    local log="${XDG_RUNTIME_DIR:-/tmp}/wayvnc.log"
+    nohup "$WAYVNC" "${args[@]}" >"$log" 2>&1 &
     sleep 1
-    is_running && echo "wayvnc started" || { echo "wayvnc failed — see /tmp/wayvnc.log" >&2; return 1; }
+    is_running && echo "wayvnc started" || { echo "wayvnc failed — see $log" >&2; return 1; }
 }
 
 cmd_stop() {
