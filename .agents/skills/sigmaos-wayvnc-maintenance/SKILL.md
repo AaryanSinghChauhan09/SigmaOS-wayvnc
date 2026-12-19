@@ -1,6 +1,6 @@
 ---
 name: sigmaos-wayvnc-maintenance
-description: Maintain SigmaOS-wayvnc (sigmaos): wayvnc VNC server control — start/stop/status/config.
+description: "Maintain SigmaOS-wayvnc (sigmaos): wayvnc VNC server control — start/stop/status/config."
 ---
 
 # SigmaOS-wayvnc Maintenance & Parity Skill
