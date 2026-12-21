@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-wayvnc
 - **Description:** wayvnc VNC server control — start/stop/status/config.
-- **Implementation:** Shell tool(s): sigmaos-wayvnc
+- **Implementation:** shell tool(s): `sigmaos-wayvnc`
 - **Language:** shell · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
 - **Last commit:** docs: sync AGENTS.md skills and add missing wiki Home.md (2026-12-20)
